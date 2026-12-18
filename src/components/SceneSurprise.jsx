@@ -1,6 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './SceneSurprise.css';
 import AudioSys from '../utils/AudioSystem';
+import SealedPopupLetter from './ui/sealed-popup-letter';
+
+const SURPRISE_LETTER_BODY_LINES = [
+  "Happy Birthday to the most precious person! 🌟",
+  "Your smile makes every day better, and I am so incredibly lucky to have you in my life. You bring a warmth and light to everyone around you that is truly rare and beautiful.",
+  "",
+  "These flowers are a reflection of your beauty, and this cake is for the sweet moments we share. 🎂🌸",
+  "",
+  "May your day be filled with endless laughter, sweet memories, and all the happiness your heart can hold. You deserve the absolute best today and always.",
+  "",
+  "Wishing you the happiest birthday ever! ✨"
+];
 
 const SceneSurprise = ({ onComplete }) => {
   const [activeModal, setActiveModal] = useState(null); // 'message', 'flowers', 'cake', or null
@@ -17,21 +29,7 @@ const SceneSurprise = ({ onComplete }) => {
     setIsMusicPlaying(nextState);
   };
 
-  // Message Typing State
-  const [typedText, setTypedText] = useState('');
-  const messageLines = [
-    "Dearest Friend, 💖",
-    "",
-    "Happy Birthday to the most precious person! 🌟",
-    "Your smile makes every day better, and I am so incredibly lucky to have you in my life. You bring a warmth and light to everyone around you that is truly rare and beautiful.",
-    "",
-    "These flowers are a reflection of your beauty, and this cake is for the sweet moments we share. 🎂🌸",
-    "",
-    "May your day be filled with endless laughter, sweet memories, and all the happiness your heart can hold. You deserve the absolute best today and always.",
-    "",
-    "Wishing you the happiest birthday ever! ✨"
-  ];
-  
+
   // Open modal handler
   const openModal = (type) => {
     setActiveModal(type);
@@ -203,9 +201,9 @@ const SceneSurprise = ({ onComplete }) => {
 
       {/* 1️⃣ MESSAGE MODAL */}
       {activeModal === 'message' && (
-        <MessageSurpriseModal 
-          lines={messageLines} 
-          onClose={closeModal} 
+        <MessageSurpriseModal
+          lines={SURPRISE_LETTER_BODY_LINES}
+          onClose={closeModal}
         />
       )}
 
@@ -228,131 +226,39 @@ const SceneSurprise = ({ onComplete }) => {
 
 /* ==================== 1️⃣ MESSAGE MODAL COMPONENT ==================== */
 const MessageSurpriseModal = ({ lines, onClose }) => {
-  const [typedText, setTypedText] = useState('');
-  const [hearts, setHearts] = useState([]);
-  const textEndRef = useRef(null);
-
-  // Typing effect
-  useEffect(() => {
-    let currentLineIdx = 0;
-    let currentCharIdx = 0;
-    let fullText = '';
-    let intervalId;
-
-    const typeNextChar = () => {
-      if (currentLineIdx >= lines.length) {
-        clearInterval(intervalId);
-        return;
-      }
-
-      const currentLine = lines[currentLineIdx];
-      
-      if (currentCharIdx < currentLine.length) {
-        fullText += currentLine[currentCharIdx];
-        setTypedText(fullText);
-        currentCharIdx++;
-      } else {
-        fullText += '\n';
-        setTypedText(fullText);
-        currentLineIdx++;
-        currentCharIdx = 0;
-      }
-
-      // Auto scroll
-      if (textEndRef.current) {
-        textEndRef.current.scrollIntoView({ behavior: 'smooth' });
-      }
-    };
-
-    intervalId = setInterval(typeNextChar, 30);
-
-    return () => clearInterval(intervalId);
-  }, [lines]);
-
-  // Spawning floating hearts inside letter paper
-  useEffect(() => {
-    const heartTimer = setInterval(() => {
-      setHearts(prev => [
-        ...prev,
-        {
-          id: Date.now() + Math.random(),
-          left: 10 + Math.random() * 80,
-          emoji: ['💖', '❤️', '💕', '✨', '🌸'][Math.floor(Math.random() * 5)],
-          size: 14 + Math.random() * 14,
-          duration: 3 + Math.random() * 4,
-          drift: -30 + Math.random() * 60
-        }
-      ].slice(-25)); // Keep max 25 hearts
-    }, 400);
-
-    return () => clearInterval(heartTimer);
-  }, []);
-
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <button className="modal-back-btn" onClick={(e) => { e.stopPropagation(); onClose(); }}>&larr; Go Back</button>
-      <div className="modal-content-container max-w-[34rem]" onClick={e => e.stopPropagation()}>
-        <button className="modal-close-btn" onClick={onClose}>&times;</button>
-        
-        <div className="letter-envelope-wrapper">
-          <div className="letter-paper">
-            {/* Letter Hearts Background */}
-            <div className="letter-hearts-container">
-              {hearts.map(heart => (
-                <span
-                  key={heart.id}
-                  className="floating-heart"
-                  style={{
-                    left: `${heart.left}%`,
-                    '--size': `${heart.size}px`,
-                    '--duration': `${heart.duration}s`,
-                    '--drift': `${heart.drift}px`,
-                    '--max-opacity': '0.7',
-                    bottom: '0'
-                  }}
-                >
-                  {heart.emoji}
-                </span>
-              ))}
-            </div>
-
-            {/* Letter Content */}
-            <h3 className="letter-title">Birthday Surprise Letter ✉️</h3>
-            
-            <div className="letter-text font-serif">
-              {/* Highlight specific romantic emotional lines with bold/pink */}
-              {typedText.split('\n').map((line, idx) => {
-                if (line.includes("most precious person")) {
-                  return (
-                    <p key={idx} className="mb-2 text-[#d11a68] font-semibold drop-shadow-[0_0_1px_rgba(255,182,193,0.5)]">
-                      {line}
-                    </p>
-                  );
-                } else if (line.includes("luck to have you in my life") || line.includes("lucky to have you")) {
-                  return (
-                    <p key={idx} className="mb-2 text-[#d11a68] font-medium italic">
-                      {line}
-                    </p>
-                  );
-                } else if (line.includes("Your smile makes every day better")) {
-                  return (
-                    <p key={idx} className="mb-2 text-[#c71585] font-semibold">
-                      {line}
-                    </p>
-                  );
-                }
-                return <p key={idx} className="mb-2">{line}</p>;
-              })}
-              <div ref={textEndRef} />
-            </div>
-
-            <div className="letter-signature">
-              With all my love & heart, <br />
-              <span className="font-instrument-serif text-2xl font-semibold italic text-[#d11a68]">Your Special Friend ✨</span>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Birthday Surprise Letter"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 120,
+        width: '100%',
+        height: '100dvh',
+        overflow: 'hidden',
+      }}
+    >
+      <SealedPopupLetter
+        height="100dvh"
+        name="Smriti"
+        issue="Birthday Surprise · Special Post"
+        cornerLabel="For Smriti · Birthday Letter"
+        eyebrow="Birthday Surprise Letter ✉️"
+        headline="Dearest Friend, 💖"
+        letterLines={lines}
+        typingSpeedMs={24}
+        signature={
+          <>
+            With all my love &amp; heart,
+            <br />
+            Your Special Friend ✨
+          </>
+        }
+        onBack={onClose}
+        backLabel="← Go Back"
+      />
     </div>
   );
 };
