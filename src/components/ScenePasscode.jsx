@@ -1,6 +1,19 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import './ScenePasscode.css';
 import AudioSys from '../utils/AudioSystem';
+import LeInviteOpening from './ui/le-invite-scroll-to-unwrap';
+
+// Birthday Message Body Lines (heading "Dearest Friend, 💖" sits above divider)
+const BIRTHDAY_LETTER_LINES = [
+  "Happy Birthday to the most precious person! 🌟",
+  "Your smile makes every day better, and I am so incredibly lucky to have you in my life. You bring a warmth and light to everyone around you that is truly rare and beautiful.",
+  "",
+  "These flowers are a reflection of your beauty, and this cake is for the sweet moments we share. 🎂🌸",
+  "",
+  "May your day be filled with endless laughter, sweet memories, and all the happiness your heart can hold. You deserve the absolute best today and always.",
+  "",
+  "Wishing you the happiest birthday ever! ✨"
+];
 
 // Local Assets
 import img2 from '../assets/img3.jpg';
@@ -15,10 +28,8 @@ const ScenePasscode = ({ onComplete }) => {
   const [keypadStatus, setKeypadStatus] = useState(''); // 'shake', 'success', or ''
   const correctPasscode = '2442';
 
-  // PAGE 5: TYPING STATE
-  const [typedMessage, setTypedMessage] = useState('');
+  // PAGE 5: MUSIC & BIRTHDAY MESSAGE STATE
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
-  const letterContainerRef = useRef(null);
 
   // Camera Interaction States (Page 3)
   const [shutterFlash, setShutterFlash] = useState(false);
@@ -28,19 +39,6 @@ const ScenePasscode = ({ onComplete }) => {
   // Background Sparks (Page 2)
   const [sparks, setSparks] = useState([]);
 
-  // Birthday Message Lines
-  const messageLines = [
-    "Dearest Friend, 💖",
-    "",
-    "Happy Birthday to the most precious person! 🌟",
-    "Your smile makes every day better, and I am so incredibly lucky to have you in my life. You bring a warmth and light to everyone around you that is truly rare and beautiful.",
-    "",
-    "These flowers are a reflection of your beauty, and this cake is for the sweet moments we share. 🎂🌸",
-    "",
-    "May your day be filled with endless laughter, sweet memories, and all the happiness your heart can hold. You deserve the absolute best today and always.",
-    "",
-    "Wishing you the happiest birthday ever! ✨"
-  ];
 
   // Initialize audio state
   useEffect(() => {
@@ -171,44 +169,12 @@ const ScenePasscode = ({ onComplete }) => {
     }, 4500);
   };
 
-  // Page 5 Message Typing Simulation
+  // Ensure global background music is active on Page 5
   useEffect(() => {
     if (step === 5) {
-      let currentLine = 0;
-      let currentChar = 0;
-      let bufferText = '';
-      let timerId;
-
-      // Ensure global background music is active on page 5
       AudioSys.playBGM();
-      setIsMusicPlaying(true);
-
-      const type = () => {
-        if (currentLine >= messageLines.length) {
-          clearInterval(timerId);
-          return;
-        }
-
-        const activeLineStr = messageLines[currentLine];
-        if (currentChar < activeLineStr.length) {
-          bufferText += activeLineStr[currentChar];
-          setTypedMessage(bufferText);
-          currentChar++;
-        } else {
-          bufferText += '\n';
-          setTypedMessage(bufferText);
-          currentLine++;
-          currentChar = 0;
-        }
-      };
-
-      timerId = setInterval(() => {
-        type();
-        if (letterContainerRef.current) {
-          letterContainerRef.current.scrollTop = letterContainerRef.current.scrollHeight;
-        }
-      }, 30);
-      return () => clearInterval(timerId);
+      const id = window.setTimeout(() => setIsMusicPlaying(true), 0);
+      return () => window.clearTimeout(id);
     }
   }, [step]);
 
@@ -425,34 +391,27 @@ const ScenePasscode = ({ onComplete }) => {
 
       {/* ----------------- PAGE 5: BIRTHDAY MESSAGE ----------------- */}
       {step === 5 && (
-        <div className="passcode-container message-fullscreen-wrap">
-          {/* Ambient Hearts in Background */}
-          <div className="surprise-bg-particles">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <span
-                key={`heart-bg-${i}`}
-                className="floating-heart"
-                style={{
-                  left: `${Math.random() * 95}%`,
-                  '--size': `${14 + Math.random() * 16}px`,
-                  '--duration': `${5 + Math.random() * 6}s`,
-                  '--delay': `${Math.random() * 3}s`,
-                  '--drift': `${(Math.random() - 0.5) * 60}px`,
-                  '--rotate': `${-20 + Math.random() * 40}deg`,
-                  '--max-opacity': '0.5'
-                }}
-              >
-                💖
-              </span>
-            ))}
-          </div>
-
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            width: '100%',
+            height: '100dvh',
+            zIndex: 25,
+            overflow: 'hidden',
+          }}
+        >
           {/* Music Toggle Control */}
           <button
             className={`music-toggle-btn ${isMusicPlaying ? 'playing' : ''}`}
             onClick={toggleMusic}
-            title={isMusicPlaying ? "Mute Music" : "Play Music"}
-            style={{ position: 'absolute', top: '1.5rem', right: '1.5rem' }}
+            title={isMusicPlaying ? 'Mute Music' : 'Play Music'}
+            style={{
+              position: 'fixed',
+              top: 'max(1rem, env(safe-area-inset-top))',
+              right: 'max(1rem, env(safe-area-inset-right))',
+              zIndex: 40,
+            }}
           >
             {isMusicPlaying ? (
               <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -465,19 +424,41 @@ const ScenePasscode = ({ onComplete }) => {
             )}
           </button>
 
-          {/* Letter / Card with typing text */}
-          <div className="message-glow-letter" ref={letterContainerRef}>
-            <p className="message-typing-text font-serif whitespace-pre-line leading-relaxed">
-              {typedMessage}
-            </p>
-          </div>
-
-          <button
-            className="btn-luxury animate-fade-up shadow-2xl border-pink-400/40 hover:border-pink-500 hover:shadow-pink-500/10 px-12 py-4 text-base"
-            onClick={onComplete}
-          >
-            Explore Memories &rarr;
-          </button>
+          <LeInviteOpening
+            theme="dark"
+            autoPlay={true}
+            autoPlayDurationMs={22000}
+            showSkip={false}
+            fontFamily='"Montserrat", Arial, sans-serif'
+            wordmark="For Smriti"
+            heading="Dearest Friend, 💖"
+            lines={BIRTHDAY_LETTER_LINES}
+            typingSpeedMs={28}
+            signature="With all my love ✨"
+            vellumTitle="For Smriti"
+            vellumSubtitle="A Birthday Letter"
+            footerAction={
+              <button
+                type="button"
+                onClick={onComplete}
+                style={{
+                  border: '1px solid rgba(212, 189, 150, 0.55)',
+                  background: 'rgba(28, 25, 21, 0.88)',
+                  color: '#f7f1e5',
+                  padding: '8px 18px',
+                  borderRadius: '9999px',
+                  fontSize: '11.5px',
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                  backdropFilter: 'blur(8px)',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                Explore Memories &rarr;
+              </button>
+            }
+          />
         </div>
       )}
     </div>
