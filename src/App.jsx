@@ -16,6 +16,7 @@ import SceneFinale from './components/SceneFinale';
 import DoorTransition from './components/DoorTransition';
 import SceneGiftRoom from './components/SceneGiftRoom';
 import SceneGiftCollection from './components/SceneGiftCollection';
+import SceneGalleryTunnel from './components/SceneGalleryTunnel';
 
 const SCENES = [
   'intro',
@@ -25,6 +26,7 @@ const SCENES = [
   'surprise',
   'passcode',
   'gallery',
+  'tunnel',
   'gallery3d',
   'cake',
   'puzzle',
@@ -163,11 +165,12 @@ function App() {
           {currentSceneIdx === 4 && idx === 4 && <SceneSurprise onComplete={() => goToScene(5)} />}
           {currentSceneIdx === 5 && idx === 5 && <ScenePasscode onComplete={() => goToScene(6)} />}
           {currentSceneIdx === 6 && idx === 6 && <SceneGallery onComplete={() => goToScene(7)} />}
-          {currentSceneIdx === 7 && idx === 7 && <SceneGallery3D onComplete={() => goToScene(8)} />}
-          {currentSceneIdx === 8 && idx === 8 && <SceneCake onComplete={() => goToScene(9)} />}
-          {currentSceneIdx === 9 && idx === 9 && <ScenePuzzle onComplete={() => goToScene(10)} />}
-          {currentSceneIdx === 10 && idx === 10 && <SceneGift onComplete={() => goToScene(11)} />}
-          {currentSceneIdx === 11 && idx === 11 && <SceneFinale onRestart={() => goToScene(0, true)} />}
+          {currentSceneIdx === 7 && idx === 7 && <SceneGalleryTunnel onComplete={() => goToScene(8)} />}
+          {currentSceneIdx === 8 && idx === 8 && <SceneGallery3D onComplete={() => goToScene(9)} />}
+          {currentSceneIdx === 9 && idx === 9 && <SceneCake onComplete={() => goToScene(10)} />}
+          {currentSceneIdx === 10 && idx === 10 && <ScenePuzzle onComplete={() => goToScene(11)} />}
+          {currentSceneIdx === 11 && idx === 11 && <SceneGift onComplete={() => goToScene(12)} />}
+          {currentSceneIdx === 12 && idx === 12 && <SceneFinale onRestart={() => goToScene(0, true)} />}
         </section>
       ))}
     </div>
