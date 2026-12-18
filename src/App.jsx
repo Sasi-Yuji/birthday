@@ -15,11 +15,13 @@ import SceneGift from './components/SceneGift';
 import SceneFinale from './components/SceneFinale';
 import DoorTransition from './components/DoorTransition';
 import SceneGiftRoom from './components/SceneGiftRoom';
+import SceneGiftCollection from './components/SceneGiftCollection';
 
 const SCENES = [
   'intro',
   'balloons',
   'giftroom',
+  'giftcollection',
   'surprise',
   'passcode',
   'gallery',
@@ -157,14 +159,15 @@ function App() {
           {currentSceneIdx === 0 && idx === 0 && <SceneIntro onStart={() => goToScene(1)} />}
           {currentSceneIdx === 1 && idx === 1 && <SceneBalloons onComplete={() => goToScene(2)} startTrigger={!showDoorTransition} />}
           {currentSceneIdx === 2 && idx === 2 && <SceneGiftRoom onComplete={() => goToScene(3, true)} />}
-          {currentSceneIdx === 3 && idx === 3 && <SceneSurprise onComplete={() => goToScene(4)} />}
-          {currentSceneIdx === 4 && idx === 4 && <ScenePasscode onComplete={() => goToScene(5)} />}
-          {currentSceneIdx === 5 && idx === 5 && <SceneGallery onComplete={() => goToScene(6)} />}
-          {currentSceneIdx === 6 && idx === 6 && <SceneGallery3D onComplete={() => goToScene(7)} />}
-          {currentSceneIdx === 7 && idx === 7 && <SceneCake onComplete={() => goToScene(8)} />}
-          {currentSceneIdx === 8 && idx === 8 && <ScenePuzzle onComplete={() => goToScene(9)} />}
-          {currentSceneIdx === 9 && idx === 9 && <SceneGift onComplete={() => goToScene(10)} />}
-          {currentSceneIdx === 10 && idx === 10 && <SceneFinale onRestart={() => goToScene(0, true)} />}
+          {currentSceneIdx === 3 && idx === 3 && <SceneGiftCollection onComplete={() => goToScene(4)} />}
+          {currentSceneIdx === 4 && idx === 4 && <SceneSurprise onComplete={() => goToScene(5)} />}
+          {currentSceneIdx === 5 && idx === 5 && <ScenePasscode onComplete={() => goToScene(6)} />}
+          {currentSceneIdx === 6 && idx === 6 && <SceneGallery onComplete={() => goToScene(7)} />}
+          {currentSceneIdx === 7 && idx === 7 && <SceneGallery3D onComplete={() => goToScene(8)} />}
+          {currentSceneIdx === 8 && idx === 8 && <SceneCake onComplete={() => goToScene(9)} />}
+          {currentSceneIdx === 9 && idx === 9 && <ScenePuzzle onComplete={() => goToScene(10)} />}
+          {currentSceneIdx === 10 && idx === 10 && <SceneGift onComplete={() => goToScene(11)} />}
+          {currentSceneIdx === 11 && idx === 11 && <SceneFinale onRestart={() => goToScene(0, true)} />}
         </section>
       ))}
     </div>
