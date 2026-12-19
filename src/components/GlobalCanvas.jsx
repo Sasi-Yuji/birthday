@@ -1,7 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import AudioSys from '../utils/AudioSystem';
 
-const GlobalCanvas = ({ effectMode }) => {
+const GlobalCanvas = ({ effectMode, paused = false }) => {
   const canvasRef = useRef(null);
   const particles = useRef([]);
   const fireworks = useRef([]);
@@ -9,6 +9,7 @@ const GlobalCanvas = ({ effectMode }) => {
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    if (!canvas || paused) return;
     const ctx = canvas.getContext('2d');
     let animationFrameId;
 
@@ -174,7 +175,7 @@ const GlobalCanvas = ({ effectMode }) => {
       cancelAnimationFrame(animationFrameId);
       delete window.createGlobalExplosion;
     };
-  }, [effectMode]);
+  }, [effectMode, paused]);
 
   return (
     <>

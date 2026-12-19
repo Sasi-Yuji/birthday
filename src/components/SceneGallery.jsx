@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { ParticleSphere } from "./OrbitGallery";
@@ -50,10 +50,16 @@ const SceneGallery = ({ onComplete }) => {
 
       {/* 3D Orbit Gallery - Independent container moved to its highest position */}
       <div className="absolute inset-0 z-10 w-full h-full cursor-grab active:cursor-grabbing transform translate-y-0">
-        <Canvas camera={{ position: [-15, 2, 15], fov: 40 }}>
+        <Canvas
+          dpr={[1, 1.5]}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
+          camera={{ position: [-15, 2, 15], fov: 40 }}
+        >
           <ambientLight intensity={0.8} />
           <pointLight position={[10, 10, 10]} intensity={1.5} />
-          <ParticleSphere images={galleryImages} />
+          <Suspense fallback={null}>
+            <ParticleSphere images={galleryImages} />
+          </Suspense>
           <OrbitControls
             enablePan={false}
             enableZoom={false}

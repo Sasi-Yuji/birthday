@@ -1,22 +1,32 @@
-import React, { useState, useEffect, useRef } from 'react';
-import ReactDom from 'react-dom';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import gsap from 'gsap';
 import GlobalCanvas from './components/GlobalCanvas';
 import SceneIntro from './components/SceneIntro';
-import SceneBalloons from './components/SceneBalloons';
-import SceneSurprise from './components/SceneSurprise';
-import ScenePasscode from './components/ScenePasscode';
-import SceneGallery from './components/SceneGallery';
-import ScenePosters from './components/ScenePosters';
-import SceneGallery3D from './components/SceneGallery3D';
-import SceneCake from './components/SceneCake';
-import ScenePuzzle from './components/ScenePuzzle';
-import SceneGift from './components/SceneGift';
-import SceneFinale from './components/SceneFinale';
 import DoorTransition from './components/DoorTransition';
-import SceneGiftRoom from './components/SceneGiftRoom';
-import SceneGiftCollection from './components/SceneGiftCollection';
-import SceneGalleryTunnel from './components/SceneGalleryTunnel';
+
+import img2 from './assets/img2.jpg';
+import img3 from './assets/img3.jpg';
+import img4 from './assets/img4.jpg';
+import img8 from './assets/img8.jpg';
+import img10 from './assets/img10.jpg';
+import img11 from './assets/img11.jpg';
+import img12 from './assets/img12.jpg';
+import img13 from './assets/img13.jpg';
+
+const SceneBalloons = lazy(() => import('./components/SceneBalloons'));
+const SceneGiftRoom = lazy(() => import('./components/SceneGiftRoom'));
+const SceneGiftCollection = lazy(() => import('./components/SceneGiftCollection'));
+const SceneSurprise = lazy(() => import('./components/SceneSurprise'));
+const ScenePasscode = lazy(() => import('./components/ScenePasscode'));
+const SceneGallery = lazy(() => import('./components/SceneGallery'));
+const SceneGalleryTunnel = lazy(() => import('./components/SceneGalleryTunnel'));
+const SceneGallery3D = lazy(() => import('./components/SceneGallery3D'));
+const SceneCake = lazy(() => import('./components/SceneCake'));
+const ScenePuzzle = lazy(() => import('./components/ScenePuzzle'));
+const SceneGift = lazy(() => import('./components/SceneGift'));
+const SceneFinale = lazy(() => import('./components/SceneFinale'));
+
+const SHARED_GALLERY_PHOTOS = [img2, img3, img4, img8, img10, img11, img12, img13];
 
 const SCENES = [
   'intro',
@@ -49,6 +59,28 @@ function App() {
   useEffect(() => {
     sessionStorage.setItem('birthday_scene_idx', currentSceneIdx);
   }, [currentSceneIdx]);
+
+  const shouldPreload = currentSceneIdx >= 1;
+
+  // Silently preload shared gallery photos once the user starts the experience
+  useEffect(() => {
+    if (!shouldPreload) return;
+    let cancelled = false;
+    const preload = () => {
+      if (cancelled) return;
+      SHARED_GALLERY_PHOTOS.forEach((src) => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+      });
+    };
+    const timer = window.setTimeout(preload, 600);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [shouldPreload]);
+
   const [showDoorTransition, setShowDoorTransition] = useState(false);
   const containerRef = useRef(null);
 
@@ -115,6 +147,7 @@ function App() {
   };
 
   useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return;
     const handleMouseMove = (e) => {
       if (isTransitioning) return;
       const x = (e.clientX / window.innerWidth - 0.5) * 20;
@@ -149,30 +182,33 @@ function App() {
         onTransitionComplete={handleDoorTransitionComplete}
       />
 
-      <GlobalCanvas effectMode={effectMode} />
+      <GlobalCanvas
+        effectMode={effectMode}
+        paused={SCENES[currentSceneIdx] === 'gallery' || SCENES[currentSceneIdx] === 'tunnel' || SCENES[currentSceneIdx] === 'passcode'}
+      />
 
-
-
-      {SCENES.map((scene, idx) => (
-        <section
-          key={scene}
-          className={`scene-container ${currentSceneIdx === idx ? 'active' : ''}`}
-        >
-          {currentSceneIdx === 0 && idx === 0 && <SceneIntro onStart={() => goToScene(1)} />}
-          {currentSceneIdx === 1 && idx === 1 && <SceneBalloons onComplete={() => goToScene(2)} startTrigger={!showDoorTransition} />}
-          {currentSceneIdx === 2 && idx === 2 && <SceneGiftRoom onComplete={() => goToScene(3, true)} />}
-          {currentSceneIdx === 3 && idx === 3 && <SceneGiftCollection onComplete={() => goToScene(4)} />}
-          {currentSceneIdx === 4 && idx === 4 && <SceneSurprise onComplete={() => goToScene(5)} />}
-          {currentSceneIdx === 5 && idx === 5 && <ScenePasscode onComplete={() => goToScene(6)} />}
-          {currentSceneIdx === 6 && idx === 6 && <SceneGallery onComplete={() => goToScene(7)} />}
-          {currentSceneIdx === 7 && idx === 7 && <SceneGalleryTunnel onComplete={() => goToScene(8)} />}
-          {currentSceneIdx === 8 && idx === 8 && <SceneGallery3D onComplete={() => goToScene(9)} />}
-          {currentSceneIdx === 9 && idx === 9 && <SceneCake onComplete={() => goToScene(10)} />}
-          {currentSceneIdx === 10 && idx === 10 && <ScenePuzzle onComplete={() => goToScene(11)} />}
-          {currentSceneIdx === 11 && idx === 11 && <SceneGift onComplete={() => goToScene(12)} />}
-          {currentSceneIdx === 12 && idx === 12 && <SceneFinale onRestart={() => goToScene(0, true)} />}
-        </section>
-      ))}
+      <Suspense fallback={null}>
+        {SCENES.map((scene, idx) => (
+          <section
+            key={scene}
+            className={`scene-container ${currentSceneIdx === idx ? 'active' : ''}`}
+          >
+            {currentSceneIdx === 0 && idx === 0 && <SceneIntro onStart={() => goToScene(1)} />}
+            {currentSceneIdx === 1 && idx === 1 && <SceneBalloons onComplete={() => goToScene(2)} startTrigger={!showDoorTransition} />}
+            {currentSceneIdx === 2 && idx === 2 && <SceneGiftRoom onComplete={() => goToScene(3, true)} />}
+            {currentSceneIdx === 3 && idx === 3 && <SceneGiftCollection onComplete={() => goToScene(4)} />}
+            {currentSceneIdx === 4 && idx === 4 && <SceneSurprise onComplete={() => goToScene(5)} />}
+            {currentSceneIdx === 5 && idx === 5 && <ScenePasscode onComplete={() => goToScene(6)} />}
+            {currentSceneIdx === 6 && idx === 6 && <SceneGallery onComplete={() => goToScene(7)} />}
+            {currentSceneIdx === 7 && idx === 7 && <SceneGalleryTunnel onComplete={() => goToScene(8)} />}
+            {currentSceneIdx === 8 && idx === 8 && <SceneGallery3D onComplete={() => goToScene(9)} />}
+            {currentSceneIdx === 9 && idx === 9 && <SceneCake onComplete={() => goToScene(10)} />}
+            {currentSceneIdx === 10 && idx === 10 && <ScenePuzzle onComplete={() => goToScene(11)} />}
+            {currentSceneIdx === 11 && idx === 11 && <SceneGift onComplete={() => goToScene(12)} />}
+            {currentSceneIdx === 12 && idx === 12 && <SceneFinale onRestart={() => goToScene(0, true)} />}
+          </section>
+        ))}
+      </Suspense>
     </div>
   );
 }

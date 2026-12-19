@@ -131,13 +131,14 @@ export default function CylinderTunnelGallery({
     const canvas = canvasRef.current
     if (!root || !canvas) return
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const isCompact = window.innerWidth < 768
     let gl: THREE.WebGLRenderer
     try {
-      gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false })
+      gl = new THREE.WebGLRenderer({ canvas, antialias: !isCompact, alpha: false, powerPreference: "high-performance" })
     } catch {
       return
     }
-    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompact ? 1.5 : 2))
     gl.outputColorSpace = THREE.SRGBColorSpace
     gl.setClearColor(0xf3f3f1, 1)
     const scene = new THREE.Scene()
@@ -182,7 +183,7 @@ export default function CylinderTunnelGallery({
         loaded.needsUpdate = true
       })
       t.colorSpace = THREE.SRGBColorSpace
-      t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy())
+      t.anisotropy = Math.min(isCompact ? 2 : 8, gl.capabilities.getMaxAnisotropy())
       return t
     })
     const tileGeo = new THREE.PlaneGeometry(sample.w, sample.h)

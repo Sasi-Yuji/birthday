@@ -1,51 +1,55 @@
 "use client"
 
-import { useRef, useMemo, useState } from "react"
+import { useRef, useMemo } from "react"
 import { useFrame } from "@react-three/fiber"
 import { useTexture } from "@react-three/drei"
 import * as THREE from "three"
 
+function seededRandom(seed) {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
+  return x - Math.floor(x)
+}
+
 export function ParticleSphere({ images }) {
-  const PARTICLE_COUNT = 1500
-  const PARTICLE_SIZE_MIN = 0.005
-  const PARTICLE_SIZE_MAX = 0.01
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 768
+  const PARTICLE_COUNT = isMobile ? 700 : 1400
   const SPHERE_RADIUS = 9
   const POSITION_RANDOMNESS = 4
-  const ROTATION_SPEED_X = 0.0
-  const ROTATION_SPEED_Y = 0.002;
-  const PARTICLE_OPACITY = 1
+  const ROTATION_SPEED_Y = 0.12
 
   const IMAGE_COUNT = images.length
-  const IMAGE_SIZE = 1.8 // Increased slightly for visibility
+  const IMAGE_SIZE = 1.8
 
   const groupRef = useRef(null)
 
   // Pre-load textures
   const textures = useTexture(images)
 
-  const particles = useMemo(() => {
-    const pts = []
+  const { positions, colors } = useMemo(() => {
+    const pos = new Float32Array(PARTICLE_COUNT * 3)
+    const col = new Float32Array(PARTICLE_COUNT * 3)
+    const tmpColor = new THREE.Color()
+
     for (let i = 0; i < PARTICLE_COUNT; i++) {
       const phi = Math.acos(-1 + (2 * i) / PARTICLE_COUNT)
       const theta = Math.sqrt(PARTICLE_COUNT * Math.PI) * phi
-      const radiusVariation = SPHERE_RADIUS + (Math.random() - 0.5) * POSITION_RANDOMNESS
+      const radiusVariation = SPHERE_RADIUS + (seededRandom(i * 3 + 1) - 0.5) * POSITION_RANDOMNESS
 
-      const x = radiusVariation * Math.cos(theta) * Math.sin(phi)
-      const y = radiusVariation * Math.cos(phi)
-      const z = radiusVariation * Math.sin(theta) * Math.sin(phi)
+      pos[i * 3] = radiusVariation * Math.cos(theta) * Math.sin(phi)
+      pos[i * 3 + 1] = radiusVariation * Math.cos(phi)
+      pos[i * 3 + 2] = radiusVariation * Math.sin(theta) * Math.sin(phi)
 
-      pts.push({
-        position: [x, y, z],
-        scale: Math.random() * (PARTICLE_SIZE_MAX - PARTICLE_SIZE_MIN) + PARTICLE_SIZE_MIN,
-        color: new THREE.Color().setHSL(
-          Math.random() * 0.1 + 0.05, 
-          0.8,
-          0.6 + Math.random() * 0.3,
-        ),
-      })
+      tmpColor.setHSL(
+        seededRandom(i * 3 + 2) * 0.1 + 0.05,
+        0.8,
+        0.6 + seededRandom(i * 3 + 3) * 0.3,
+      )
+      col[i * 3] = tmpColor.r
+      col[i * 3 + 1] = tmpColor.g
+      col[i * 3 + 2] = tmpColor.b
     }
-    return pts
-  }, [PARTICLE_COUNT, SPHERE_RADIUS, POSITION_RANDOMNESS]);
+    return { positions: pos, colors: col }
+  }, [PARTICLE_COUNT, SPHERE_RADIUS, POSITION_RANDOMNESS])
 
   const orbitingImages = useMemo(() => {
     const imgs = []
@@ -57,28 +61,41 @@ export function ParticleSphere({ images }) {
 
       imgs.push({
         position: [x, y, z],
-        rotation: [0, -angle + Math.PI / 2, 0], // Perfectly vertical, facing outward
+        rotation: [0, -angle + Math.PI / 2, 0],
         textureIndex: i % textures.length,
       })
     }
     return imgs
-  }, [IMAGE_COUNT, SPHERE_RADIUS, textures.length]);
+  }, [IMAGE_COUNT, SPHERE_RADIUS, textures.length])
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (groupRef.current) {
-      groupRef.current.rotation.y += ROTATION_SPEED_Y
-      groupRef.current.rotation.x += ROTATION_SPEED_X
+      groupRef.current.rotation.y += Math.min(delta, 0.05) * ROTATION_SPEED_Y
     }
   })
 
   return (
     <group ref={groupRef}>
-      {particles.map((particle, index) => (
-        <mesh key={index} position={particle.position} scale={particle.scale}>
-          <sphereGeometry args={[1, 8, 6]} />
-          <meshBasicMaterial color={particle.color} transparent opacity={PARTICLE_OPACITY} />
-        </mesh>
-      ))}
+      <points frustumCulled={false}>
+        <bufferGeometry>
+          <bufferAttribute
+            attach="attributes-position"
+            args={[positions, 3]}
+          />
+          <bufferAttribute
+            attach="attributes-color"
+            args={[colors, 3]}
+          />
+        </bufferGeometry>
+        <pointsMaterial
+          vertexColors
+          size={isMobile ? 0.09 : 0.075}
+          sizeAttenuation
+          transparent
+          opacity={0.95}
+          depthWrite={false}
+        />
+      </points>
 
       {orbitingImages.map((image, index) => (
         <mesh key={`image-${index}`} position={image.position} rotation={image.rotation}>
