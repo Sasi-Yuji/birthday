@@ -51,8 +51,11 @@ const SceneGallery = ({ onComplete }) => {
       {/* 3D Orbit Gallery - Independent container moved to its highest position */}
       <div className="absolute inset-0 z-10 w-full h-full cursor-grab active:cursor-grabbing transform translate-y-0">
         <Canvas
-          dpr={[1, 1.5]}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}
+          dpr={typeof window !== 'undefined' && window.innerWidth < 768 ? [1, 1.25] : [1, 1.5]}
+          gl={{
+            antialias: typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+            powerPreference: 'high-performance',
+          }}
           camera={{ position: [-15, 2, 15], fov: 40 }}
         >
           <ambientLight intensity={0.8} />

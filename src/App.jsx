@@ -111,11 +111,12 @@ function App() {
       }
     });
 
+    const isCompact = window.innerWidth < 768;
     timeline.to('.scene-container.active', {
       opacity: 0,
-      scale: 1.02,
-      filter: 'blur(10px)',
-      duration: 1,
+      scale: isCompact ? 1.01 : 1.02,
+      ...(isCompact ? {} : { filter: 'blur(10px)' }),
+      duration: isCompact ? 0.55 : 1,
       ease: "power2.inOut"
     });
   };
@@ -184,7 +185,13 @@ function App() {
 
       <GlobalCanvas
         effectMode={effectMode}
-        paused={SCENES[currentSceneIdx] === 'gallery' || SCENES[currentSceneIdx] === 'tunnel' || SCENES[currentSceneIdx] === 'passcode'}
+        paused={
+          SCENES[currentSceneIdx] === 'gallery' ||
+          SCENES[currentSceneIdx] === 'tunnel' ||
+          SCENES[currentSceneIdx] === 'passcode' ||
+          SCENES[currentSceneIdx] === 'cake' ||
+          SCENES[currentSceneIdx] === 'giftcollection'
+        }
       />
 
       <Suspense fallback={null}>

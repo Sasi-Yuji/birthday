@@ -53,9 +53,9 @@ export function autoDive(t: number, period = 11) {
 // #endregion
 
 /** Dive in once, turn to face the wall, and stay there (duration in s). */
-export function diveOnce(t: number, duration = 4.6) {
-  if (t < 0.4) return 0
-  if (t < duration) return smooth(0.4, duration, t)
+export function diveOnce(t: number, duration = 12.5) {
+  if (t < 1.2) return 0
+  if (t < duration) return smooth(1.2, duration, t)
   return 1
 }
 
@@ -73,6 +73,8 @@ export type CylinderTunnelGalleryProps = {
   height?: string
   /** Twist speed in turns per minute. */
   spin?: number
+  /** Duration in seconds for the initial dive-in when mode="auto" and loop={false}. */
+  diveDuration?: number
   className?: string
   style?: CSSProperties
 }
@@ -119,6 +121,7 @@ export default function CylinderTunnelGallery({
   track = "320svh",
   height = "100svh",
   spin = 1.4,
+  diveDuration = 12.5,
   className,
   style,
 }: CylinderTunnelGalleryProps) {
@@ -265,10 +268,10 @@ export default function CylinderTunnelGallery({
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const elapsed = (now - born) / 1000
-      const autoTarget = loop ? autoDive(elapsed) : diveOnce(elapsed)
+      const autoTarget = loop ? autoDive(elapsed) : diveOnce(elapsed, diveDuration)
       const target = reduce.matches ? (mode === "auto" ? (loop ? 0 : 1) : scrollP) : mode === "auto" ? autoTarget : scrollP
       // ease the scroll input so the dive glides instead of stepping
-      p += (target - p) * (reduce.matches ? 1 : Math.min(1, dt * 6))
+      p += (target - p) * (reduce.matches ? 1 : Math.min(1, dt * (mode === "auto" ? 2.8 : 6)))
       if (!reduce.matches) twist += dt * spin * ((Math.PI * 2) / 60)
       tube.rotation.z = twist
       const cam = cameraAt(p)
@@ -329,7 +332,7 @@ export default function CylinderTunnelGallery({
       endMat.dispose()
       gl.dispose()
     }
-  }, [list, mode, loop, spin])
+  }, [list, mode, loop, spin, diveDuration])
 
   return (
     <div

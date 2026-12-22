@@ -12,7 +12,7 @@ function seededRandom(seed) {
 
 export function ParticleSphere({ images }) {
   const isMobile = typeof window !== "undefined" && window.innerWidth < 768
-  const PARTICLE_COUNT = isMobile ? 700 : 1400
+  const PARTICLE_COUNT = isMobile ? 360 : 1200
   const SPHERE_RADIUS = 9
   const POSITION_RANDOMNESS = 4
   const ROTATION_SPEED_Y = 0.12
@@ -23,7 +23,17 @@ export function ParticleSphere({ images }) {
   const groupRef = useRef(null)
 
   // Pre-load textures
-  const textures = useTexture(images)
+  const textures = useTexture(images, (loaded) => {
+    const list = Array.isArray(loaded) ? loaded : [loaded]
+    list.forEach((tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace
+      if (isMobile) {
+        tex.generateMipmaps = false
+        tex.minFilter = THREE.LinearFilter
+      }
+      tex.needsUpdate = true
+    })
+  })
 
   const { positions, colors } = useMemo(() => {
     const pos = new Float32Array(PARTICLE_COUNT * 3)
@@ -89,7 +99,7 @@ export function ParticleSphere({ images }) {
         </bufferGeometry>
         <pointsMaterial
           vertexColors
-          size={isMobile ? 0.09 : 0.075}
+          size={isMobile ? 0.11 : 0.08}
           sizeAttenuation
           transparent
           opacity={0.95}

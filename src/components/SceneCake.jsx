@@ -25,16 +25,17 @@ const SceneCake = ({ onComplete }) => {
     const scene = new THREE.Scene();
     sceneRef.current = scene;
 
+    const isMobile = window.innerWidth < 768;
     const aspect = container.clientWidth / container.clientHeight;
     const camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 1000);
     // Adjusted camera lookAt to center the cake better vertically
     camera.position.set(0, 5, 14);
     camera.lookAt(0, 2.2, 0);
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !isMobile, powerPreference: 'high-performance' });
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
+    renderer.shadowMap.enabled = !isMobile;
     container.appendChild(renderer.domElement);
 
     const ambient = new THREE.AmbientLight(0xffffff, 0.85);
@@ -46,9 +47,9 @@ const SceneCake = ({ onComplete }) => {
 
     const spotLight = new THREE.SpotLight(0xffffff, 3);
     spotLight.position.set(10, 20, 10);
-    spotLight.castShadow = true;
-    spotLight.shadow.mapSize.width = 1024;
-    spotLight.shadow.mapSize.height = 1024;
+    spotLight.castShadow = !isMobile;
+    spotLight.shadow.mapSize.width = isMobile ? 512 : 1024;
+    spotLight.shadow.mapSize.height = isMobile ? 512 : 1024;
     scene.add(spotLight);
 
     const cakeGroup = new THREE.Group();
@@ -56,7 +57,8 @@ const SceneCake = ({ onComplete }) => {
     cakeGroup.position.set(-28, 0, 0);
     cakeGroup.scale.set(0.1, 0.1, 0.1);
 
-    const plateGeo = new THREE.CylinderGeometry(4.5, 4.8, 0.2, 64);
+    const radialSegs = isMobile ? 32 : 64;
+    const plateGeo = new THREE.CylinderGeometry(4.5, 4.8, 0.2, radialSegs);
     const plateMat = new THREE.MeshStandardMaterial({
       color: 0xcccccc,
       metalness: 0.9,
@@ -76,16 +78,16 @@ const SceneCake = ({ onComplete }) => {
       emissiveIntensity: 0.1
     });
 
-    const t1Geo = new THREE.CylinderGeometry(3.5, 3.5, 2.2, 64);
+    const t1Geo = new THREE.CylinderGeometry(3.5, 3.5, 2.2, radialSegs);
     const t1 = new THREE.Mesh(t1Geo, creamMat);
     t1.position.y = 1.2;
-    t1.castShadow = true; t1.receiveShadow = true;
+    t1.castShadow = !isMobile; t1.receiveShadow = !isMobile;
     cakeGroup.add(t1);
 
-    const t2Geo = new THREE.CylinderGeometry(2.5, 2.5, 1.8, 64);
+    const t2Geo = new THREE.CylinderGeometry(2.5, 2.5, 1.8, radialSegs);
     const t2 = new THREE.Mesh(t2Geo, creamMat);
     t2.position.y = 3.2;
-    t2.castShadow = true; t2.receiveShadow = true;
+    t2.castShadow = !isMobile; t2.receiveShadow = !isMobile;
     cakeGroup.add(t2);
 
     // Sugar Pearls on Tier edges for cute details
@@ -228,7 +230,7 @@ const SceneCake = ({ onComplete }) => {
     });
 
     // Sparkle Particle System
-    const particleCount = 45;
+    const particleCount = isMobile ? 22 : 45;
     const particleGeo = new THREE.BufferGeometry();
     const positions = new Float32Array(particleCount * 3);
     const particleSpeeds = [];

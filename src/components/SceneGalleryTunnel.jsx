@@ -51,7 +51,8 @@ const SceneGalleryTunnel = ({ onComplete }) => {
         mode="auto"
         loop={false}
         height="100%"
-        spin={1.8}
+        spin={0.9}
+        diveDuration={13}
         style={{ height: '100%' }}
       />
 
