@@ -1,10 +1,10 @@
-import { useEffect, useState, useRef, useLayoutEffect } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import gsap from 'gsap';
 import AudioSys from '../utils/AudioSystem';
 import Lanyard from './Lanyard';
 import CurvedLoop from './CurvedLoop';
-import { AnimatedText } from './AnimatedText';
 import { Counter } from './AnimatedCounter';
+import BloomGestureGarden from './ui/bloom-gesture-garden';
 
 const BALLOON_COLORS = [
   { bg: 'radial-gradient(circle at 30% 30%, #ff4579, #b0003a, #4a0018)', base: '#ff4579' },
@@ -13,7 +13,6 @@ const BALLOON_COLORS = [
   { bg: 'radial-gradient(circle at 30% 30%, #ffd700, #b8860b, #4a3600)', base: '#ffd700' }
 ];
 
-import Butterfly from './ui/Butterfly';
 
 function createRandomBalloon({ isMobile }) {
   const baseScale = isMobile ? 0.4 : 0.6;
@@ -40,9 +39,6 @@ const SceneBalloons = ({ onComplete, startTrigger = true }) => {
   const [hasPopped, setHasPopped] = useState(false);
   const [showContinue, setShowContinue] = useState(false);
   const containerRef = useRef(null);
-  
-  const [firstLetterRef, setFirstLetterRef] = useState(null);
-  const [lastLetterRef, setLastLetterRef] = useState(null);
   const detailRowRef = useRef(null);
 
   useEffect(() => {
@@ -79,62 +75,119 @@ const SceneBalloons = ({ onComplete, startTrigger = true }) => {
   }, [startTrigger]);
 
   return (
-    <>
-      <div className="content-wrapper scene-balloons-root relative z-20 flex min-h-0 w-full max-w-[100vw] flex-col items-center overflow-x-hidden pointer-events-none">
-        <div className="balloons-marquee-wrap w-full max-w-[100vw]">
-          <CurvedLoop marqueeText="HAPPY BIRTHDAY ✦ " speed={1.5} curveAmount={350} />
+    <div
+      className="scene-balloons-light"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        height: '100dvh',
+        backgroundColor: '#f6f6f4',
+        overflow: 'hidden',
+        zIndex: 15,
+      }}
+    >
+      <style>{`
+        .scene-balloons-light .curved-loop-svg {
+          fill: #1d1c1f !important;
+          filter: none !important;
+        }
+        .scene-balloons-light .text-date-age {
+          color: #1d1c1f !important;
+          background: none !important;
+          -webkit-text-fill-color: #1d1c1f !important;
+          text-shadow: none !important;
+          font-weight: 700 !important;
+        }
+        .scene-balloons-light .balloons-date-pill {
+          background: rgba(246, 246, 244, 0.9);
+          border: 1px solid rgba(29, 28, 31, 0.14);
+          border-radius: 9999px;
+          padding: 0.35rem 0.95rem;
+          box-shadow: 0 6px 18px rgba(29, 28, 31, 0.08);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+        }
+        .scene-balloons-light .balloons-tap-hint {
+          color: #1d1c1f !important;
+          opacity: 0.88 !important;
+          font-weight: 600 !important;
+          background: rgba(246, 246, 244, 0.9);
+          border: 1px solid rgba(29, 28, 31, 0.1);
+          border-radius: 9999px;
+          padding: 0.35rem 0.95rem;
+        }
+        .scene-balloons-light .btn-luxury-light {
+          border: 1px solid rgba(29, 28, 31, 0.22);
+          background: #1d1c1f;
+          color: #f6f6f4;
+          padding: 0.78rem 2rem;
+          border-radius: 9999px;
+          font-size: 0.76rem;
+          font-weight: 600;
+          letter-spacing: 0.2em;
+          text-transform: uppercase;
+          cursor: pointer;
+          box-shadow: 0 10px 26px rgba(29, 28, 31, 0.14);
+          transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .scene-balloons-light .btn-luxury-light:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 14px 30px rgba(29, 28, 31, 0.22);
+        }
+      `}</style>
+
+      {/* Full-screen warm paper #f6f6f4 BloomGestureGarden with "Smriti" & butterflies */}
+      <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+        {startTrigger && (
+          <BloomGestureGarden
+            brand="Smriti"
+            growDurationSec={5.2}
+            butterflyCount={5}
+            showControls={false}
+            showHint={false}
+            fullHeight={true}
+            transparent={false}
+            interactive={true}
+            preserveBrand={true}
+            wordYRatio={0.35}
+          />
+        )}
+      </div>
+
+      <div className="content-wrapper scene-balloons-root relative z-20 flex h-full min-h-0 w-full max-w-[100vw] flex-col items-center overflow-x-hidden pointer-events-none">
+        <div className="balloons-marquee-wrap w-full max-w-[100vw]" style={{ pointerEvents: 'none' }}>
+          <CurvedLoop marqueeText="HAPPY BIRTHDAY ✦ " speed={1.5} curveAmount={350} interactive={false} />
         </div>
 
-        <AnimatedText
-          text="SMRITI"
-          replay={startTrigger}
-          textClassName="text-[clamp(1.625rem,10vw,3rem)] sm:text-[clamp(2.75rem,12vw,5rem)] md:text-[clamp(5.5rem,14vw,8.75rem)] lg:text-[clamp(7rem,16vw,11.25rem)] font-cinzel font-bold text-white tracking-[0.12em] sm:tracking-[0.18em] md:tracking-[0.28em] drop-shadow-[0_10px_20px_rgba(0,0,0,0.9)]"
-          underlineGradient="from-purple-400 via-fuchsia-500 to-pink-500"
-          underlineHeight="h-[2px] md:h-[4px]"
-          underlineOffset="-bottom-2 md:-bottom-4"
-          className="balloons-name-block mt-[-30px] sm:mt-[-80px] md:mt-[-100px] mb-6 z-30"
-          onFirstLetterRef={setFirstLetterRef}
-          onLastLetterRef={setLastLetterRef}
+        {/* Spacer for the centered floral "Smriti" wordmark */}
+        <div
+          className="balloons-name-block pointer-events-none"
+          style={{
+            height: 'clamp(120px, 24vh, 230px)',
+            width: '100%',
+            flexShrink: 0,
+          }}
         />
 
-        {/* Butterflies */}
-        {firstLetterRef && (
-          <Butterfly 
-            targetRef={firstLetterRef} 
-            side="left" 
-            delay={0.5} 
-            color1="#00f0ff" 
-            color2="#7b2cbf" 
-          />
-        )}
-        {lastLetterRef && (
-          <Butterfly 
-            targetRef={lastLetterRef} 
-            side="right" 
-            delay={1.2} 
-            color1="#ff4579" 
-            color2="#ffd700" 
-          />
-        )}
-
-        {/* Birthday Details — date + age scale together via .balloons-detail-row (index.css) */}
+        {/* Birthday Details — date + age */}
         <div
           ref={detailRowRef}
-          className="balloons-detail-row relative z-[35] flex flex-row items-center justify-between gap-2 drop-shadow-md sm:gap-4"
+          className="balloons-detail-row relative z-[35] flex flex-row items-center justify-between gap-2 sm:gap-4"
         >
           <div className="balloons-date-col flex min-w-0 flex-1 justify-start text-date-age">
-            <div className="balloons-date-text flex items-center">
+            <div className="balloons-date-text balloons-date-pill flex items-center">
               <Counter end={18} duration={4} className="px-0 w-auto" startTrigger={startTrigger} />
-              <span className="mx-0.5 sm:mx-1 opacity-60 shrink-0">&bull;</span>
+              <span className="mx-0.5 sm:mx-1 opacity-70 shrink-0">&bull;</span>
               <Counter end={7} duration={4} className="px-0 w-auto" startTrigger={startTrigger} />
-              <span className="mx-0.5 sm:mx-1 opacity-60 shrink-0">&bull;</span>
+              <span className="mx-0.5 sm:mx-1 opacity-70 shrink-0">&bull;</span>
               <Counter end={1996} duration={4} className="px-0 w-auto" startTrigger={startTrigger} />
             </div>
-            <span className="text-pink-400 ml-1.5 sm:ml-2 hidden sm:inline shrink-0">✦</span>
+            <span className="ml-1.5 sm:ml-2 hidden sm:inline shrink-0" style={{ color: '#765293' }}>✦</span>
           </div>
 
           <div className="balloons-age-col flex shrink-0 justify-end text-date-age">
-            <div className="balloons-date-text flex items-center">
+            <div className="balloons-date-text balloons-date-pill flex items-center">
               <Counter end={29} duration={4} className="px-0 w-auto" startTrigger={startTrigger} />
               <span className="ml-2 sm:ml-3 shrink-0">&nbsp;YEARS</span>
             </div>
@@ -146,20 +199,20 @@ const SceneBalloons = ({ onComplete, startTrigger = true }) => {
         </div>
       </div>
 
-      <div className="bottom-button-container bottom-button-container--balloons">
+      <div className="bottom-button-container bottom-button-container--balloons z-30">
         <p className="balloons-tap-hint subtitle-elegant">
           Tap the balloons to celebrate.
         </p>
         {showContinue && (
           <button
             onClick={onComplete}
-            className="btn-luxury animate-fade-up"
+            className="btn-luxury-light animate-fade-up"
           >
             Continue The Celebration
           </button>
         )}
       </div>
-      <div className="balloon-stage" ref={containerRef}>
+      <div className="balloon-stage z-25" ref={containerRef}>
         {balloons.map(balloon => (
           <Balloon
             key={balloon.id}
@@ -168,7 +221,7 @@ const SceneBalloons = ({ onComplete, startTrigger = true }) => {
           />
         ))}
       </div>
-    </>
+    </div>
   );
 };
 

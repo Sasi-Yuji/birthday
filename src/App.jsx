@@ -186,6 +186,7 @@ function App() {
       <GlobalCanvas
         effectMode={effectMode}
         paused={
+          SCENES[currentSceneIdx] === 'balloons' ||
           SCENES[currentSceneIdx] === 'gallery' ||
           SCENES[currentSceneIdx] === 'tunnel' ||
           SCENES[currentSceneIdx] === 'passcode' ||
