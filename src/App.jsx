@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import gsap from 'gsap';
 import GlobalCanvas from './components/GlobalCanvas';
 import SceneIntro from './components/SceneIntro';
@@ -12,21 +12,53 @@ import img10 from './assets/img10.jpg';
 import img11 from './assets/img11.jpg';
 import img12 from './assets/img12.jpg';
 import img13 from './assets/img13.jpg';
+import teddy1 from './assets/teddy1.png';
+import teddy3 from './assets/teddy3.png';
+import teddy4 from './assets/teddy4.png';
 
-const SceneBalloons = lazy(() => import('./components/SceneBalloons'));
-const SceneGiftRoom = lazy(() => import('./components/SceneGiftRoom'));
-const SceneGiftCollection = lazy(() => import('./components/SceneGiftCollection'));
-const SceneSurprise = lazy(() => import('./components/SceneSurprise'));
-const ScenePasscode = lazy(() => import('./components/ScenePasscode'));
-const SceneGallery = lazy(() => import('./components/SceneGallery'));
-const SceneGalleryTunnel = lazy(() => import('./components/SceneGalleryTunnel'));
-const SceneGallery3D = lazy(() => import('./components/SceneGallery3D'));
-const SceneCake = lazy(() => import('./components/SceneCake'));
-const ScenePuzzle = lazy(() => import('./components/ScenePuzzle'));
-const SceneGift = lazy(() => import('./components/SceneGift'));
-const SceneFinale = lazy(() => import('./components/SceneFinale'));
+const loadBalloons = () => import('./components/SceneBalloons');
+const loadGiftRoom = () => import('./components/SceneGiftRoom');
+const loadGiftCollection = () => import('./components/SceneGiftCollection');
+const loadSurprise = () => import('./components/SceneSurprise');
+const loadPasscode = () => import('./components/ScenePasscode');
+const loadGallery = () => import('./components/SceneGallery');
+const loadTunnel = () => import('./components/SceneGalleryTunnel');
+const loadGallery3D = () => import('./components/SceneGallery3D');
+const loadCake = () => import('./components/SceneCake');
+const loadPuzzle = () => import('./components/ScenePuzzle');
+const loadGift = () => import('./components/SceneGift');
+const loadFinale = () => import('./components/SceneFinale');
 
-const SHARED_GALLERY_PHOTOS = [img2, img3, img4, img8, img10, img11, img12, img13];
+const SceneBalloons = lazy(loadBalloons);
+const SceneGiftRoom = lazy(loadGiftRoom);
+const SceneGiftCollection = lazy(loadGiftCollection);
+const SceneSurprise = lazy(loadSurprise);
+const ScenePasscode = lazy(loadPasscode);
+const SceneGallery = lazy(loadGallery);
+const SceneGalleryTunnel = lazy(loadTunnel);
+const SceneGallery3D = lazy(loadGallery3D);
+const SceneCake = lazy(loadCake);
+const ScenePuzzle = lazy(loadPuzzle);
+const SceneGift = lazy(loadGift);
+const SceneFinale = lazy(loadFinale);
+
+const SCENE_LOADERS = [
+  null,
+  loadBalloons,
+  loadGiftRoom,
+  loadGiftCollection,
+  loadSurprise,
+  loadPasscode,
+  loadGallery,
+  loadTunnel,
+  loadGallery3D,
+  loadCake,
+  loadPuzzle,
+  loadGift,
+  loadFinale,
+];
+
+const SHARED_GALLERY_PHOTOS = [img2, img3, img4, img8, img10, img11, img12, img13, teddy1, teddy3, teddy4];
 
 const SCENES = [
   'intro',
@@ -58,13 +90,15 @@ function App() {
 
   useEffect(() => {
     sessionStorage.setItem('birthday_scene_idx', currentSceneIdx);
+    // Guarantee the newly active scene is never left faded/blurred from a prior transition
+    gsap.set('.scene-container', { clearProps: 'opacity,scale,filter' });
+    // Prefetch the next 2 scene chunks so "Next" opens immediately
+    SCENE_LOADERS[currentSceneIdx + 1]?.().catch(() => {});
+    SCENE_LOADERS[currentSceneIdx + 2]?.().catch(() => {});
   }, [currentSceneIdx]);
 
-  const shouldPreload = currentSceneIdx >= 1;
-
-  // Silently preload shared gallery photos once the user starts the experience
+  // Silently preload shared photos right after mount
   useEffect(() => {
-    if (!shouldPreload) return;
     let cancelled = false;
     const preload = () => {
       if (cancelled) return;
@@ -74,78 +108,94 @@ function App() {
         img.src = src;
       });
     };
-    const timer = window.setTimeout(preload, 600);
+    const timer = window.setTimeout(preload, 250);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [shouldPreload]);
+  }, []);
 
   const [showDoorTransition, setShowDoorTransition] = useState(false);
   const containerRef = useRef(null);
+  const transitionSafetyRef = useRef(null);
 
-  const goToScene = (index, skipAnimation = false) => {
+  const goToScene = useCallback((index, skipAnimation = false) => {
     if (isTransitioning || index < 0 || index >= SCENES.length) return;
     setIsTransitioning(true);
+    window.clearTimeout(transitionSafetyRef.current);
 
     // Cinematic Door Transition specifically from intro -> balloons (0 -> 1)
     if (currentSceneIdx === 0 && index === 1) {
       setShowDoorTransition(true);
+      transitionSafetyRef.current = window.setTimeout(() => {
+        setShowDoorTransition(false);
+        setCurrentSceneIdx(1);
+        setIsTransitioning(false);
+      }, 6000);
       return;
     }
 
     if (skipAnimation) {
       setCurrentSceneIdx(index);
       setIsTransitioning(false);
-      // Ensure styles are cleared for the next scene
       gsap.set('.scene-container', { clearProps: 'opacity,scale,filter' });
       if (SCENES[index] === 'finale') setEffectMode('fireworks');
       return;
     }
 
-    const timeline = gsap.timeline({
-      onComplete: () => {
-        setCurrentSceneIdx(index);
-        setIsTransitioning(false);
-        if (SCENES[index] === 'finale') setEffectMode('fireworks');
-      }
-    });
+    const activeEl = document.querySelector('.scene-container.active');
+    if (!activeEl) {
+      setCurrentSceneIdx(index);
+      setIsTransitioning(false);
+      if (SCENES[index] === 'finale') setEffectMode('fireworks');
+      return;
+    }
 
     const isCompact = window.innerWidth < 768;
-    timeline.to('.scene-container.active', {
+    const finish = () => {
+      window.clearTimeout(transitionSafetyRef.current);
+      setCurrentSceneIdx(index);
+      setIsTransitioning(false);
+      if (SCENES[index] === 'finale') setEffectMode('fireworks');
+    };
+
+    transitionSafetyRef.current = window.setTimeout(finish, isCompact ? 800 : 1200);
+
+    const timeline = gsap.timeline({ onComplete: finish });
+    timeline.to(activeEl, {
       opacity: 0,
       scale: isCompact ? 1.01 : 1.02,
       ...(isCompact ? {} : { filter: 'blur(10px)' }),
-      duration: isCompact ? 0.55 : 1,
+      duration: isCompact ? 0.45 : 0.85,
       ease: "power2.inOut"
     });
-  };
+  }, [currentSceneIdx, isTransitioning]);
 
-  const handleDoorMiddleRevert = () => {
+  const handleDoorMiddleRevert = useCallback(() => {
     setCurrentSceneIdx(1);
-    // Initial state for the next scene behind the doors
+    const isCompact = window.innerWidth < 768;
     gsap.set('.scene-container', {
       opacity: 0.2,
-      scale: 1.1,
-      filter: 'blur(12px)'
+      scale: 1.06,
+      ...(isCompact ? {} : { filter: 'blur(12px)' })
     });
 
-    // Smooth cinematic fade + zoom as doors open
     gsap.to('.scene-container', {
       opacity: 1,
       scale: 1,
-      filter: 'blur(0px)',
-      duration: 3.5,
-      delay: 0.2,
+      ...(isCompact ? {} : { filter: 'blur(0px)' }),
+      duration: isCompact ? 1.8 : 3.0,
+      delay: 0.15,
       ease: 'power2.out',
       clearProps: 'all'
     });
-  };
+  }, []);
 
-  const handleDoorTransitionComplete = () => {
+  const handleDoorTransitionComplete = useCallback(() => {
+    window.clearTimeout(transitionSafetyRef.current);
     setShowDoorTransition(false);
     setIsTransitioning(false);
-  };
+  }, []);
 
   useEffect(() => {
     if (!window.matchMedia('(pointer: fine)').matches) return;
@@ -195,7 +245,13 @@ function App() {
         }
       />
 
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <div className="fixed inset-0 z-10 flex items-center justify-center bg-[#050508] text-xs uppercase tracking-[0.25em] text-white/60">
+            Loading…
+          </div>
+        }
+      >
         {SCENES.map((scene, idx) => (
           <section
             key={scene}

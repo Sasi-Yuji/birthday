@@ -1,11 +1,10 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import gsap from 'gsap';
 import './DoorTransition.css';
 
 const DoorTransition = ({ isActive, onMiddleRevert, onTransitionComplete }) => {
-  if (!isActive) return null;
-
   useEffect(() => {
+    if (!isActive) return;
     // 1. Initial state: Doors are ALREADY CLOSED, overlay invisible
     gsap.set('.door-transition-overlay', { backgroundColor: 'rgba(5, 5, 8, 1)', opacity: 0 });
     gsap.set('.royal-door.left', { x: '0%' });
@@ -58,12 +57,17 @@ const DoorTransition = ({ isActive, onMiddleRevert, onTransitionComplete }) => {
       }
     }, "-=1.0");
 
-  }, [onMiddleRevert, onTransitionComplete]);
+  }, [isActive, onMiddleRevert, onTransitionComplete]);
+
+  if (!isActive) return null;
+
+  const isCompact = typeof window !== 'undefined' && window.innerWidth < 768;
+  const sparkleCount = isCompact ? 16 : 36;
 
   return (
     <div className="door-transition-overlay">
       <div className="door-sparkles">
-        {Array.from({ length: 40 }).map((_, i) => (
+        {Array.from({ length: sparkleCount }).map((_, i) => (
           <span
             key={i}
             className="door-sparkle"

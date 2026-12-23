@@ -9,20 +9,22 @@ const SceneGiftRoom = ({ onComplete }) => {
     if (isOpened) return;
     setIsOpened(true);
     
+    const isCompact = window.innerWidth < 768;
+
     // 1. Door slightly opens more
     gsap.to('.cute-door', {
       rotateY: 100,
-      duration: 1.2,
+      duration: isCompact ? 0.65 : 1.0,
       ease: 'power2.inOut'
     });
 
-    // 2. Screen zooms inward smoothly and blurs
+    // 2. Screen zooms inward smoothly (skip expensive blur on mobile)
     gsap.to('.gift-room-container', {
-      scale: 1.5,
-      filter: 'blur(12px)',
+      scale: isCompact ? 1.15 : 1.4,
+      ...(isCompact ? {} : { filter: 'blur(10px)' }),
       opacity: 0,
-      duration: 1.5,
-      delay: 0.5,
+      duration: isCompact ? 0.65 : 1.0,
+      delay: isCompact ? 0.2 : 0.35,
       ease: 'power2.inOut',
       onComplete: () => {
         onComplete();

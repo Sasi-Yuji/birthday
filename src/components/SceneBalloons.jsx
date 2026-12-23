@@ -49,8 +49,9 @@ const SceneBalloons = ({ onComplete, startTrigger = true }) => {
 
     const spawnInterval = setInterval(() => {
       const isMobile = window.innerWidth < 768;
-      setBalloons(prev => [...prev, createRandomBalloon({ isMobile })]);
-    }, 800);
+      const cap = isMobile ? 9 : 14;
+      setBalloons(prev => [...prev.slice(-(cap - 1)), createRandomBalloon({ isMobile })]);
+    }, 850);
 
     return () => clearInterval(spawnInterval);
   }, [startTrigger]);
