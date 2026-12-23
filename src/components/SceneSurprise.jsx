@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import './SceneSurprise.css';
 import AudioSys from '../utils/AudioSystem';
 import SealedPopupLetter from './ui/sealed-popup-letter';
+import BloomGestureGarden from './ui/bloom-gesture-garden';
 
 const SURPRISE_LETTER_BODY_LINES = [
   "Happy Birthday to the most precious person! 🌟",
@@ -265,164 +266,33 @@ const MessageSurpriseModal = ({ lines, onClose }) => {
 
 /* ==================== 2️⃣ FLOWERS MODAL COMPONENT ==================== */
 const FlowersSurpriseModal = ({ onClose }) => {
-  const canvasRef = useRef(null);
-
-  // Bouquet items with Unsplash image URLs
-  const bouquets = [
-    {
-      id: 1,
-      title: "Romantic Pink Roses",
-      url: "https://images.unsplash.com/photo-1561181286-d3fee7d55364?auto=format&fit=crop&q=80&w=600",
-      tag: "Beautiful 🌸"
-    },
-    {
-      id: 2,
-      title: "Peonies & Hydrangeas",
-      url: "https://images.unsplash.com/photo-1526047932273-341f2a7631f9?auto=format&fit=crop&q=80&w=600",
-      tag: "Elegant 💕"
-    },
-    {
-      id: 3,
-      title: "White & Cream Blooms",
-      url: "https://images.unsplash.com/photo-1508610048659-a06b669e3321?auto=format&fit=crop&q=80&w=600",
-      tag: "Precious 💖"
-    },
-    {
-      id: 4,
-      title: "Sweet Spring Tulips",
-      url: "https://images.unsplash.com/photo-1563241527-3004b7be0ffd?auto=format&fit=crop&q=80&w=600",
-      tag: "Magical ✨"
-    }
-  ];
-
-  // HTML5 Canvas Falling Petals System
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    
-    let animationId;
-    let width = canvas.width = canvas.parentElement.offsetWidth;
-    let height = canvas.height = canvas.parentElement.offsetHeight;
-
-    // Handle resize
-    const handleResize = () => {
-      if (!canvas) return;
-      width = canvas.width = canvas.parentElement.offsetWidth;
-      height = canvas.height = canvas.parentElement.offsetHeight;
-    };
-    window.addEventListener('resize', handleResize);
-
-    // Petal Particle class
-    class Petal {
-      constructor() {
-        this.x = Math.random() * width;
-        this.y = Math.random() * -height - 20;
-        this.size = 6 + Math.random() * 12;
-        this.speedY = 1 + Math.random() * 2.2;
-        this.speedX = -1 + Math.random() * 2;
-        this.angle = Math.random() * 360;
-        this.rotationSpeed = -2 + Math.random() * 4;
-        this.opacity = 0.6 + Math.random() * 0.4;
-        // Soft romantic colors: rose, pink, lavender, deep pink
-        this.color = [
-          '#ffb6c1', // Light Pink
-          '#ffc0cb', // Pink
-          '#ffe4e1', // Misty Rose
-          '#ff69b4', // Hot Pink
-          '#f8c8dc'  // Pastel Pink
-        ][Math.floor(Math.random() * 5)];
-      }
-
-      update() {
-        this.y += this.speedY;
-        this.x += this.speedX + Math.sin(this.y / 30) * 0.6; // Gentle sway
-        this.angle += this.rotationSpeed;
-        
-        // Reset petal if off screen
-        if (this.y > height) {
-          this.y = -20;
-          this.x = Math.random() * width;
-          this.speedY = 1 + Math.random() * 2.2;
-          this.speedX = -1 + Math.random() * 2;
-        }
-      }
-
-      draw() {
-        ctx.save();
-        ctx.translate(this.x, this.y);
-        ctx.rotate((this.angle * Math.PI) / 180);
-        ctx.globalAlpha = this.opacity;
-        
-        // Draw elegant petal shape (ellipse-like)
-        ctx.beginPath();
-        const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, this.size);
-        gradient.addColorStop(0, this.color);
-        gradient.addColorStop(1, '#ff69b4');
-        ctx.fillStyle = gradient;
-        
-        // Create curved organic shape
-        ctx.ellipse(0, 0, this.size, this.size / 1.7, 0, 0, 2 * Math.PI);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
-
-    // Create 35 petal instances
-    const petals = Array.from({ length: 35 }).map(() => new Petal());
-
-    // Loop
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-      petals.forEach(petal => {
-        petal.update();
-        petal.draw();
-      });
-      animationId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      cancelAnimationFrame(animationId);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, []);
-
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <button className="modal-back-btn" onClick={(e) => { e.stopPropagation(); onClose(); }}>&larr; Go Back</button>
-      <div className="modal-content-container max-w-[40rem]" onClick={e => e.stopPropagation()}>
-        <button className="modal-close-btn" onClick={onClose}>&times;</button>
-        
-        {/* Canvas overlay for falling petals */}
-        <canvas ref={canvasRef} className="falling-petals-canvas" />
-
-        <div className="flowers-content-wrapper z-10 relative">
-          <div className="flowers-title-section">
-            <h3 className="flowers-heading">Your Bouquet Gallery 💐</h3>
-            <p className="flowers-quote">“These flowers are as beautiful as you 🌸”</p>
-          </div>
-
-          <div className="flowers-grid">
-            {bouquets.map(bouquet => (
-              <div key={bouquet.id} className="flower-bouquet-card">
-                <img 
-                  src={bouquet.url} 
-                  alt={bouquet.title} 
-                  className="flower-bouquet-img"
-                  loading="lazy"
-                />
-                <span className="flower-card-tag">{bouquet.tag}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center mt-3 text-xs text-white/50 italic font-instrument-serif tracking-wider">
-            Petals of love falling softly just for you... 🌹
-          </div>
-        </div>
-      </div>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Your Floral Bouquet Garden"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 120,
+        width: '100%',
+        height: '100dvh',
+        overflow: 'hidden',
+        backgroundColor: '#f6f6f4',
+      }}
+    >
+      <BloomGestureGarden
+        brand="For You"
+        initialMode="heart"
+        butterflyCount={4}
+        showControls={true}
+        fullHeight={true}
+        transparent={false}
+        interactive={true}
+        onBack={onClose}
+        backLabel="← Go Back"
+        kicker="Your Bouquet Garden · Tap anywhere to bloom"
+      />
     </div>
   );
 };

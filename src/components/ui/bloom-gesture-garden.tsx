@@ -4,10 +4,12 @@ import {
   Camera,
   Eye,
   EyeOff,
+  Heart,
   Info,
   Maximize2,
   Minimize2,
   RotateCcw,
+  Sparkles,
   Volume2,
   VolumeX,
   Wind,
@@ -401,6 +403,7 @@ const SOUND_GAP: Record<SoundName, number> = {
 
 type GardenHooks = {
   brand: string;
+  initialMode: "brand" | "heart";
   growDurationSec: number;
   butterflyCount: number;
   interactive: boolean;
@@ -419,6 +422,8 @@ type GardenHooks = {
 type GardenApi = {
   toggleCamera: () => void;
   breeze: () => void;
+  heart: () => void;
+  butterflies: () => void;
   clear: () => void;
   refresh: () => void;
   destroy: () => void;
@@ -1938,7 +1943,24 @@ function createGarden(
       sprites = loaded;
       fontReady = true;
       reduced = hooks.getReduced();
-      if (!started) buildWord(false);
+      if (!started) {
+        if (hooks.initialMode === "heart") {
+          flowerHeart(W / 2, H / 2);
+          markGrown();
+          if (!reduced) {
+            const target = clamp(hooks.butterflyCount, 1, 6);
+            for (let i = 0; i < target; i++) {
+              const b = addButterfly(
+                W * (0.25 + (i / Math.max(1, target - 1)) * 0.5),
+                H * rand(0.28, 0.58),
+              );
+              if (b) b.kind = i % 2;
+            }
+          }
+        } else {
+          buildWord(false);
+        }
+      }
       draw(performance.now(), 0);
       kick();
     })
@@ -1947,6 +1969,8 @@ function createGarden(
   return {
     toggleCamera: () => void startCamera(),
     breeze: () => palmBreeze(pointer?.x ?? W / 2, pointer?.y ?? H / 2),
+    heart: () => flowerHeart(W / 2, H / 2),
+    butterflies: () => peaceFlight(W / 2, H / 2),
     clear: dissolve,
     refresh: () => {
       const next = hooks.getReduced();
@@ -2002,7 +2026,9 @@ const CSS = `
 .bgg-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .bgg-root button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .bgg-root button:focus-visible{outline:2px solid ${ACCENT};outline-offset:2px}
-.bgg-header{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:20px clamp(18px,4cqw,56px);pointer-events:none}
+.bgg-header{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:center;justify-content:space-between;padding:20px clamp(18px,4cqw,56px);pointer-events:none}
+.bgg-back{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border:1px solid ${RULE};border-radius:9999px;background:#fff;color:${INK};font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 4px 14px rgba(29,28,31,.06);transition:background-color .2s ease,transform .2s ease}
+.bgg-back:hover{background:#f3f2f5;transform:translateY(-1px)}
 .bgg-brand{font-family:${SERIF};font-weight:900;font-size:21px;letter-spacing:-.02em;line-height:1;padding:4px 0;border-radius:7px;opacity:0;transform:translateY(6px);transition:opacity .6s ease,transform .8s cubic-bezier(.22,1,.36,1)}
 .bgg-stage[data-started="true"] .bgg-brand{opacity:1;transform:none;transition-delay:.55s}
 .bgg-kicker{position:absolute;top:clamp(1.75rem,6vh,3.5rem);left:0;right:0;z-index:3;text-align:center;font-size:clamp(10px,1.5cqw,12px);letter-spacing:.32em;text-transform:uppercase;color:${MUTED};pointer-events:none;padding:0 16px}
@@ -2035,16 +2061,21 @@ const CSS = `
 .bgg-cam:hover+.bgg-note,.bgg-cam:focus-visible+.bgg-note{opacity:1;transform:translate(-50%,0)}
 .bgg-stage[data-started="true"] .bgg-note{display:none}
 .bgg-tools{display:flex;align-items:center;gap:2px;overflow:hidden;animation:bgg-open .7s cubic-bezier(.22,1,.36,1) both}
-@keyframes bgg-open{from{max-width:0;opacity:0}to{max-width:260px;opacity:1}}
+@keyframes bgg-open{from{max-width:0;opacity:0}to{max-width:360px;opacity:1}}
 .bgg-tools .bgg-round:disabled{display:none}
 .bgg-panel{position:absolute;left:50%;bottom:calc(100% + 12px);z-index:4;transform:translateX(-50%);width:min(380px,100%);padding:16px 18px;background:#fff;border:1px solid ${RULE};border-radius:12px;font-size:12px;line-height:1.6;color:${MUTED};pointer-events:auto;text-align:left}
 .bgg-panel p{margin:0 0 8px}
 .bgg-panel p:last-child{margin:0;color:${INK}}
 @container (max-width:640px){
+  .bgg-kicker{top:4.35rem;font-size:10px;letter-spacing:.22em}
   .bgg-bottom{grid-template-columns:1fr;justify-items:center;bottom:14px}
   .bgg-state.bgg-left{position:absolute;left:0;bottom:58px}
   .bgg-state.bgg-right{display:none}
   .bgg-intro{font-size:12.5px}
+}
+@container (max-width:480px){
+  .bgg-round{width:34px;height:34px}
+  .bgg-cam{height:34px;padding:0 10px;font-size:11.5px}
 }
 @media (prefers-reduced-motion:reduce){
   .bgg-stage *{transition:none!important;animation:none!important}
@@ -2073,6 +2104,12 @@ export type BloomGestureGardenProps = {
   showHint?: boolean;
   /** Vertical center ratio (0..1) for the floral wordmark. Defaults to 0.42. */
   wordYRatio?: number;
+  /** Initial floral display: "brand" wordmark or "heart" bouquet. */
+  initialMode?: "brand" | "heart";
+  /** Optional back button callback shown in the top-left header. */
+  onBack?: () => void;
+  /** Label for the top-left back button. */
+  backLabel?: string;
   /** Optional subtle kicker above the floral name. */
   kicker?: ReactNode;
   /** Optional hint below the floral name (defaults to "Move to plant. Click to bloom."). */
@@ -2085,6 +2122,7 @@ export type BloomGestureGardenProps = {
 
 export function BloomGestureGarden({
   brand = DEFAULT_BRAND,
+  initialMode = "brand",
   growDurationSec = 1.35,
   butterflyCount = 2,
   showControls = true,
@@ -2094,6 +2132,8 @@ export function BloomGestureGarden({
   preserveBrand = false,
   showHint = true,
   wordYRatio = 0.42,
+  onBack,
+  backLabel = "← Go Back",
   kicker,
   hint,
   footerAction,
@@ -2210,6 +2250,7 @@ export function BloomGestureGarden({
     try {
       api = createGarden(stage, canvas, video, {
         brand,
+        initialMode,
         growDurationSec,
         butterflyCount,
         interactive,
@@ -2243,7 +2284,7 @@ export function BloomGestureGarden({
       apiRef.current = null;
       window.clearTimeout(toastTimer.current);
     };
-  }, [brand, growDurationSec, butterflyCount, interactive, preserveBrand, wordYRatio, playSound]);
+  }, [brand, initialMode, growDurationSec, butterflyCount, interactive, preserveBrand, wordYRatio, playSound]);
 
   useEffect(() => {
     const onChange = () =>
@@ -2327,25 +2368,33 @@ export function BloomGestureGarden({
 
         {kicker && <div className="bgg-kicker">{kicker}</div>}
 
-        {showControls && (
+        {(showControls || onBack) && (
           <header className="bgg-header">
-            <span className="bgg-brand" aria-hidden="true">
-              {brand}
-            </span>
-            <button
-              type="button"
-              className="bgg-round"
-              aria-pressed={expanded}
-              aria-label={expanded ? "Leave the large garden" : "Open the garden large"}
-              title={expanded ? "Leave the large garden" : "Open the garden large"}
-              onClick={() => void toggleExpand()}
-            >
-              {expanded ? (
-                <Minimize2 size={18} strokeWidth={1.6} />
-              ) : (
-                <Maximize2 size={18} strokeWidth={1.6} />
-              )}
-            </button>
+            {onBack ? (
+              <button type="button" className="bgg-back" onClick={onBack}>
+                {backLabel}
+              </button>
+            ) : (
+              <span className="bgg-brand" aria-hidden="true">
+                {brand}
+              </span>
+            )}
+            {showControls && (
+              <button
+                type="button"
+                className="bgg-round"
+                aria-pressed={expanded}
+                aria-label={expanded ? "Leave the large garden" : "Open the garden large"}
+                title={expanded ? "Leave the large garden" : "Open the garden large"}
+                onClick={() => void toggleExpand()}
+              >
+                {expanded ? (
+                  <Minimize2 size={18} strokeWidth={1.6} />
+                ) : (
+                  <Maximize2 size={18} strokeWidth={1.6} />
+                )}
+              </button>
+            )}
           </header>
         )}
 
@@ -2445,6 +2494,24 @@ export function BloomGestureGarden({
                     ) : (
                       <VolumeX size={18} strokeWidth={1.6} />
                     )}
+                  </button>
+                  <button
+                    type="button"
+                    className="bgg-round"
+                    aria-label="Bloom a heart"
+                    title="Bloom a heart"
+                    onClick={() => apiRef.current?.heart()}
+                  >
+                    <Heart size={18} strokeWidth={1.6} />
+                  </button>
+                  <button
+                    type="button"
+                    className="bgg-round"
+                    aria-label="Butterfly flight"
+                    title="Butterfly flight"
+                    onClick={() => apiRef.current?.butterflies()}
+                  >
+                    <Sparkles size={18} strokeWidth={1.6} />
                   </button>
                   <button
                     type="button"
